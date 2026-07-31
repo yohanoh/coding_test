@@ -12,7 +12,7 @@ def _mark_rain_drop_pos(m, n, h, w, drop, desert_map, prev_left_top_pos):
     구역은 left top 의 포인트 위치로 한다.
     '''
     row_drop = drop[0]
-    row_start = max(row_drop - h + 1, 0)
+    row_start = max(row_drop - h + 1, prev_row)
     row_end = min(row_drop, m - h)
 
     col_drop = drop[1]
@@ -27,13 +27,9 @@ def _mark_rain_drop_pos(m, n, h, w, drop, desert_map, prev_left_top_pos):
     elif row_end == prev_row and col_end < prev_col:
         return
 
+    zeros = [0] * (col_end - col_start + 1)
     for row in range(row_start, row_end + 1):
-        if row < prev_row:
-            continue
-
-        desert_map[row][col_start:col_end + 1] = (
-            [0] * (col_end - col_start + 1)
-        )
+        desert_map[row][col_start:col_end + 1] = zeros
 
 
 def _get_left_top_pos(
