@@ -31,11 +31,9 @@ def _mark_rain_drop_pos(m, n, h, w, drop, desert_map, prev_left_top_pos):
         if row < prev_row:
             continue
 
-        for col in range(col_start, col_end + 1):
-            if row == prev_row and col < prev_col:
-                continue
-
-            desert_map[row][col] = 0
+        desert_map[row][col_start:col_end + 1] = (
+            [0] * (col_end - col_start + 1)
+        )
 
 
 def _get_left_top_pos(
@@ -50,11 +48,13 @@ def _get_left_top_pos(
         return prev_left_top_pos
 
     for row_idx in range(prev_row, row_idx_max + 1):
+        row = desert_map[row_idx]
+
         for col_idx in range(col_idx_max + 1):
             if row_idx == prev_row and col_idx < prev_col:
                 continue
 
-            if desert_map[row_idx][col_idx] == 1:
+            if row[col_idx] == 1:
                 return [row_idx, col_idx]
 
     raise Exception("No pos exist")
