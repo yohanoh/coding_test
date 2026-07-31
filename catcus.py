@@ -3,9 +3,14 @@
 링크 : https://school.programmers.co.kr/learn/courses/30/lessons/468379
 '''
 
+
 def _mark_rain_drop_pos(m, n, h, w, drop, desert_map, prev_left_top_pos):
     prev_row, prev_col = prev_left_top_pos
 
+    '''
+    지정된 drop 위치를 포함하는 선인장 구역를 구한다.
+    구역은 left top 의 포인트 위치로 한다.
+    '''
     row_drop = drop[0]
     row_start = max(row_drop - h + 1, 0)
     row_end = min(row_drop, m - h)
@@ -14,6 +19,9 @@ def _mark_rain_drop_pos(m, n, h, w, drop, desert_map, prev_left_top_pos):
     col_start = max(col_drop - w + 1, 0)
     col_end = min(col_drop, n - w)
 
+    '''
+    rain drop 위치가 가장 마지막 left_top 이전이면 early return
+    '''
     if row_end < prev_row:
         return
     elif row_end == prev_row and col_end < prev_col:
@@ -34,6 +42,10 @@ def _get_left_top_pos(
     desert_map, row_idx_max, col_idx_max, prev_left_top_pos
 ):
     prev_row, prev_col = prev_left_top_pos
+
+    '''
+    이전 left top 이 아직 유지된다면, early return
+    '''
     if desert_map[prev_row][prev_col] == 1:
         return prev_left_top_pos
 
