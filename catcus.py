@@ -53,7 +53,7 @@ def _get_left_top_pos(
             if row[col_idx] == 1:
                 return [row_idx, col_idx]
 
-    raise Exception("No pos exist")
+    return [None, None]
 
 
 def solution(m, n, h, w, drops):
@@ -63,7 +63,8 @@ def solution(m, n, h, w, drops):
     left_top_pos = [0, 0]
 
     # 초기화
-    desert_map = [[1 for _ in range(n)] for _ in range(m)]
+    #desert_map = [[1 for _ in range(n)] for _ in range(m)]
+    desert_map = [[1] * n for _ in range(m)]
 
     # 영역의 left top index
     row_idx_max = m - h
@@ -74,14 +75,15 @@ def solution(m, n, h, w, drops):
         _mark_rain_drop_pos(
             m, n, h, w, drop, desert_map, left_top_pos
         )
-        try:
-            # 비가 오지 않은 영역 중 left_top 를 구함
-            # 단, 모두 비에 맞은 경우는 에러를 raise 함
-            left_top_pos = _get_left_top_pos(
-                desert_map, row_idx_max, col_idx_max, left_top_pos
-            )
-        except Exception:
+        # 비가 오지 않은 영역 중 left_top 를 구함
+        # 단, 모두 비에 맞은 경우는 에러를 raise 함
+        _left_top_pos = _get_left_top_pos(
+            desert_map, row_idx_max, col_idx_max, left_top_pos
+        )
+        if None in _left_top_pos:
             break
+        else:
+            left_top_pos = _left_top_pos
 
     return left_top_pos
 
