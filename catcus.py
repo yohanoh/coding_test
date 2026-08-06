@@ -4,7 +4,8 @@
 '''
 
 
-def _mark_rain_drop_pos(m, n, h, w, drop, desert_map, prev_left_top_pos):
+def _mark_rain_drop_pos(m, n, h, w, drop, desert_map, prev_left_top_pos,
+                        zero_mask):
     prev_row, prev_col = prev_left_top_pos
 
     '''
@@ -27,9 +28,10 @@ def _mark_rain_drop_pos(m, n, h, w, drop, desert_map, prev_left_top_pos):
     elif row_end == prev_row and col_end < prev_col:
         return
 
-    zeros = [0] * (col_end - col_start + 1)
     for row in range(row_start, row_end + 1):
-        desert_map[row][col_start:col_end + 1] = zeros
+        desert_map[row][
+            col_start:col_end + 1
+        ] = zero_mask[:col_end - col_start + 1]
 
 
 def _get_left_top_pos(
@@ -71,6 +73,7 @@ def solution(m, n, h, w, drops):
 
     # 초기화
     desert_map = [[1] * n for _ in range(m)]
+    zero_mask = [0] * n
 
     # 영역의 left top index 경계
     row_idx_max = m - h
@@ -79,7 +82,7 @@ def solution(m, n, h, w, drops):
     for drop in drops:
         # 비가 오는 영역은 별도로 체크
         _mark_rain_drop_pos(
-            m, n, h, w, drop, desert_map, left_top_pos
+            m, n, h, w, drop, desert_map, left_top_pos, zero_mask
         )
         # 비가 오지 않은 영역 중 left_top 를 구함
         # 단, 모두 비에 맞은 경우는 에러를 raise 함
