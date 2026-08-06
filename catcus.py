@@ -47,19 +47,18 @@ def _get_left_top_pos(
     이전 left top 보다 이전 position 은 탐색이 불필요함으로 범위 조정
     '''
     row = desert_map[prev_row]
-    for col_idx in range(col_idx_max + 1):
-        if col_idx < prev_col:
-            continue
-
+    for col_idx in range(prev_col, col_idx_max + 1):
         if row[col_idx] == 1:
             return [prev_row, col_idx]
 
     for row_idx in range(prev_row + 1, row_idx_max + 1):
         row = desert_map[row_idx]
 
-        for col_idx in range(col_idx_max + 1):
-            if row[col_idx] == 1:
-                return [row_idx, col_idx]
+        try:
+            col_idx = row.index(1, 0, col_idx_max + 1)
+            return [row_idx, col_idx]
+        except ValueError:
+            pass
 
     return [None, None]
 
