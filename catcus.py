@@ -4,14 +4,40 @@
 '''
 
 
-def _mark_rain_drop_pos(m, n, h, w, drop, desert_map, prev_left_top_pos,
-                        zero_mask):
+def _get_merge_list(col_range_list):
+    '''
+    row 별로 가지고 있는 col_range_list 내 col_range 를 merge 한다.
+    먼저 정렬 후 겹치는 구간은 하나로 합쳐준다.
+    '''
+    if len(col_range_list) == 1:
+        # merge 는 col_range_list 가 2 개 이상의 range 를 가질 때만 수행함
+        return col_range_list
+
+    col_range_list.sort()
+
+    merge_list = [col_range_list[0]]
+
+    for col_range in col_range_list[1:]:
+        prev_start, prev_end = merge_list[-1]
+        cur_start, cur_end = col_range
+
+        if cur_start <= prev_end + 1:
+            # 두 구간이 겹치거나 연속되는 경우
+            merge_list[-1] = [prev_start, max(prev_end, cur_end)]
+        else:
+            merge_list.append([cur_start, cur_end])
+
+    return merge_list
+
+
+def _update_rain_drop_map(m, n, h, w, drop, rain_drop_map, prev_left_top_pos):
+    '''
+    지정된 drop 위치를 포함하는 선인장 구역을 구한다.
+    각 row 별 col range 를 업데이트한다.
+    만약 이전에 이미 탐색한 구역인 경우는 True를 리턴하고 나머지는 False 리턴
+    '''
     prev_row, prev_col = prev_left_top_pos
 
-    '''
-    지정된 drop 위치를 포함하는 선인장 구역를 구한다.
-    구역은 left top 의 포인트 위치로 한다.
-    '''
     row_drop, col_drop = drop
 
     row_start = max(row_drop - h + 1, prev_row)
@@ -20,60 +46,65 @@ def _mark_rain_drop_pos(m, n, h, w, drop, desert_map, prev_left_top_pos,
     col_start = max(col_drop - w + 1, 0)
     col_end = min(col_drop, n - w)
 
-    '''
-    rain drop 위치가 가장 마지막 left_top 이전이면 early return
-    '''
+    # rain drop 위치가 가장 마지막 left_top 이전이면 early return
     if row_end < prev_row:
-        return
+        return True
     elif row_end == prev_row and col_end < prev_col:
-        return
+        return True
 
-    for row in range(row_start, row_end + 1):
-        desert_map[row][
-            col_start:col_end + 1
-        ] = zero_mask[:col_end - col_start + 1]
+    for row_idx in range(row_start, row_end + 1):
+        rain_drop_map[row_idx].append([col_start, col_end])
+        rain_drop_map[row_idx] = _get_merge_list(rain_drop_map[row_idx])
+
+    return False
+
+
+def _get_left_col_pos(col_range_list, col_start_idx, col_idx_max):
+    '''
+    현재 col_range_list 를 통해 가장 left 인 col pos 를 구한다.
+    유효한 col pos 이 있는 경우 리턴하고 없을 경우 None 를 리턴
+    '''
+    col_idx = col_start_idx
+    for col_range in col_range_list:
+        if col_idx < col_range[0]:
+            return col_idx
+        else:
+            col_idx = col_range[1] + 1
+
+    if col_idx <= col_idx_max:
+        return col_idx
+
+    return None
 
 
 def _get_left_top_pos(
-    desert_map, row_idx_max, col_idx_max, prev_left_top_pos
+    rain_drop_map, row_idx_max, col_idx_max, prev_left_top_pos
 ):
+    '''
+    비에 맞지 않은 가장 top left position 를 구한다.
+    즉 가장 낮은 row 와 col 를 구한다.
+    '''
     prev_row, prev_col = prev_left_top_pos
 
-    '''
-    이전 left top 이 아직 유지된다면, early return
-    '''
-    if desert_map[prev_row][prev_col] == 1:
-        return prev_left_top_pos
+    for row_idx in range(prev_row, row_idx_max + 1):
+        col_range_list = rain_drop_map[row_idx]
+        # row_idx 에 해당하는 row 는 비맞은 구역이 없음으로 0 를 col_idx로 선정
+        if not col_range_list:
+            return [row_idx, 0]
 
-    '''
-    이전 left top 보다 이전 position 은 탐색이 불필요함으로 범위 조정
-    '''
-    row = desert_map[prev_row]
-    for col_idx in range(prev_col, col_idx_max + 1):
-        if row[col_idx] == 1:
-            return [prev_row, col_idx]
-
-    for row_idx in range(prev_row + 1, row_idx_max + 1):
-        row = desert_map[row_idx]
-
-        try:
-            col_idx = row.index(1, 0, col_idx_max + 1)
+        # prev_row 는 이미 prev_col 까지 확인했음으로 start 지점을 조정
+        col_start_pos = prev_col if row_idx == prev_row else 0
+        col_idx = _get_left_col_pos(col_range_list, col_start_pos, col_idx_max)
+        if col_idx is not None:
             return [row_idx, col_idx]
-        except ValueError:
-            pass
 
     return [None, None]
 
 
 def solution(m, n, h, w, drops):
-    '''
-    좌표는 row, col 순으로
-    '''
-    left_top_pos = [0, 0]
-
     # 초기화
-    desert_map = [[1] * n for _ in range(m)]
-    zero_mask = [0] * n
+    left_top_pos = [0, 0]
+    rain_drop_map = [[] for _ in range(m)]
 
     # 영역의 left top index 경계
     row_idx_max = m - h
@@ -81,13 +112,15 @@ def solution(m, n, h, w, drops):
 
     for drop in drops:
         # 비가 오는 영역은 별도로 체크
-        _mark_rain_drop_pos(
-            m, n, h, w, drop, desert_map, left_top_pos, zero_mask
+        is_skip = _update_rain_drop_map(
+            m, n, h, w, drop, rain_drop_map, left_top_pos
         )
+        if is_skip:
+            continue
+
         # 비가 오지 않은 영역 중 left_top 를 구함
-        # 단, 모두 비에 맞은 경우는 에러를 raise 함
         _left_top_pos = _get_left_top_pos(
-            desert_map, row_idx_max, col_idx_max, left_top_pos
+            rain_drop_map, row_idx_max, col_idx_max, left_top_pos
         )
         if _left_top_pos == [None, None]:
             break
@@ -110,7 +143,6 @@ if __name__ == "__main__":
     ret = solution(m, n, h, w, drops)
     print(f"ok : {ok}, ret : {ret}")
     assert ok == ret
-
     print("===================================================")
     m = 3
     n = 3
