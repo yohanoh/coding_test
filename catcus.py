@@ -3,131 +3,111 @@
 링크 : https://school.programmers.co.kr/learn/courses/30/lessons/468379
 '''
 
-
-def _get_merge_list(col_range_list):
-    '''
-    row 별로 가지고 있는 col_range_list 내 col_range 를 merge 한다.
-    먼저 정렬 후 겹치는 구간은 하나로 합쳐준다.
-    '''
-    if len(col_range_list) == 1:
-        # merge 는 col_range_list 가 2 개 이상의 range 를 가질 때만 수행함
-        return col_range_list
-
-    col_range_list.sort()
-
-    merge_list = [col_range_list[0]]
-
-    for col_range in col_range_list[1:]:
-        prev_start, prev_end = merge_list[-1]
-        cur_start, cur_end = col_range
-
-        if cur_start <= prev_end + 1:
-            # 두 구간이 겹치거나 연속되는 경우
-            merge_list[-1] = [prev_start, max(prev_end, cur_end)]
-        else:
-            merge_list.append([cur_start, cur_end])
-
-    return merge_list
+import collections
 
 
-def _update_rain_drop_map(m, n, h, w, drop, rain_drop_map, prev_left_top_pos):
-    '''
-    지정된 drop 위치를 포함하는 선인장 구역을 구한다.
-    각 row 별 col range 를 업데이트한다.
-    만약 이전에 이미 탐색한 구역인 경우는 True를 리턴하고 나머지는 False 리턴
-    '''
-    prev_row, prev_col = prev_left_top_pos
+def _get_row_min(m, n, w, rain_drop_time):
+    # 영역의 left top index 임으로 0 ~ n - w 로 제한됨
+    col_max_cnt = n - w + 1
+    row_min = [[0] * col_max_cnt for _ in range(m)]
 
-    row_drop, col_drop = drop
+    for row_idx in range(m):
+        rain_drop_time_cols = rain_drop_time[row_idx]
 
-    row_start = max(row_drop - h + 1, prev_row)
-    row_end = min(row_drop, m - h)
+        # col_idx 를 저장하는 deque
+        dq = collections.deque()
 
-    col_start = max(col_drop - w + 1, 0)
-    col_end = min(col_drop, n - w)
+        for col_idx in range(n):
+            # 최솟값을 찾아야함으로 같거나 큰 값은 deque 에서 제거
+            while (
+                dq and (
+                    rain_drop_time_cols[dq[-1]] >
+                    rain_drop_time_cols[col_idx]
+                )
+            ):
+                dq.pop()
 
-    # rain drop 위치가 가장 마지막 left_top 이전이면 early return
-    if row_end < prev_row:
-        return True
-    elif row_end == prev_row and col_end < prev_col:
-        return True
+            dq.append(col_idx)
 
-    for row_idx in range(row_start, row_end + 1):
-        rain_drop_map[row_idx].append([col_start, col_end])
-        rain_drop_map[row_idx] = _get_merge_list(rain_drop_map[row_idx])
+            # w 범위를 벗어나는 경우는 pop
+            while dq and dq[0] < col_idx - w + 1:
+                dq.popleft()
 
-    return False
+            # w 범위를 탐색했음으로 최솟값 정보를 업데이트
+            if col_idx >= w - 1:
+                row_min[row_idx][col_idx - w + 1] = dq[0]
 
-
-def _get_left_col_pos(col_range_list, col_start_idx, col_idx_max):
-    '''
-    현재 col_range_list 를 통해 가장 left 인 col pos 를 구한다.
-    유효한 col pos 이 있는 경우 리턴하고 없을 경우 None 를 리턴
-    '''
-    col_idx = col_start_idx
-    for col_range in col_range_list:
-        if col_idx < col_range[0]:
-            return col_idx
-        else:
-            col_idx = col_range[1] + 1
-
-    if col_idx <= col_idx_max:
-        return col_idx
-
-    return None
+    return row_min
 
 
-def _get_left_top_pos(
-    rain_drop_map, row_idx_max, col_idx_max, prev_left_top_pos
-):
-    '''
-    비에 맞지 않은 가장 top left position 를 구한다.
-    즉 가장 낮은 row 와 col 를 구한다.
-    '''
-    prev_row, prev_col = prev_left_top_pos
+def _get_left_top_pos(m, n, h, w, rain_drop_time, row_min):
+    left_top_pos = (0, 0)
+    max_value = 1
 
-    for row_idx in range(prev_row, row_idx_max + 1):
-        col_range_list = rain_drop_map[row_idx]
-        # row_idx 에 해당하는 row 는 비맞은 구역이 없음으로 0 를 col_idx로 선정
-        if not col_range_list:
-            return [row_idx, 0]
+    # 영역의 left top index 임으로 0 ~ n - w 로 제한됨
+    col_max_cnt = n - w + 1
+    for col_idx in range(col_max_cnt):
+        dq = collections.deque()
 
-        # prev_row 는 이미 prev_col 까지 확인했음으로 start 지점을 조정
-        col_start_pos = prev_col if row_idx == prev_row else 0
-        col_idx = _get_left_col_pos(col_range_list, col_start_pos, col_idx_max)
-        if col_idx is not None:
-            return [row_idx, col_idx]
+        for row_idx in range(m):
+            # 마찬가지로 최솟값을 찾아야함으로 같거나 큰 값은 deque 에서 제거
+            while dq:
+                dq_row = dq[-1]
+                dq_col = row_min[dq_row][col_idx]
+                dq_value = rain_drop_time[dq_row][dq_col]
 
-    return [None, None]
+                current_col = row_min[row_idx][col_idx]
+                current_value = rain_drop_time[row_idx][current_col]
+
+                if dq_value > current_value:
+                    dq.pop()
+                else:
+                    break
+
+            dq.append(row_idx)
+
+            # w x h 내에서 구한 최솟값과 이전 최소값을 비교하여 갱신
+            if dq and dq[0] < row_idx - h + 1:
+                dq.popleft()
+
+            if row_idx >= h - 1:
+                min_row_idx = dq[0]
+                min_col_idx = row_min[min_row_idx][col_idx]
+                _value = rain_drop_time[min_row_idx][min_col_idx]
+                _left_top_pos = (min_row_idx, col_idx)
+
+                if (
+                    _value > max_value or
+                    (
+                        _value == max_value and
+                        _left_top_pos < left_top_pos
+                    )
+                ):
+                    max_value = _value
+                    left_top_pos = _left_top_pos
+
+    return list(left_top_pos)
 
 
 def solution(m, n, h, w, drops):
-    # 초기화
-    left_top_pos = [0, 0]
-    rain_drop_map = [[] for _ in range(m)]
+    limit = len(drops) + 1
+    rain_drop_time = [[limit] * n for _ in range(m)]
 
-    # 영역의 left top index 경계
-    row_idx_max = m - h
-    col_idx_max = n - w
+    # 시간에 따른 drop 위치에 따라 시간 정보를 업데이트
+    # time 이 클 수록 해당 좌표는 나중에 비가 내림 (혹은 안 내림)
+    for time, drop in enumerate(drops):
+        row_drop, col_drop = drop
+        rain_drop_time[row_drop][col_drop] = time + 1
 
-    for drop in drops:
-        # 비가 오는 영역은 별도로 체크
-        is_skip = _update_rain_drop_map(
-            m, n, h, w, drop, rain_drop_map, left_top_pos
-        )
-        if is_skip:
-            continue
+    # row 별로 w 범위 내에서 최솟값을 찾는다.
+    row_min = _get_row_min(m, n, w, rain_drop_time)
 
-        # 비가 오지 않은 영역 중 left_top 를 구함
-        _left_top_pos = _get_left_top_pos(
-            rain_drop_map, row_idx_max, col_idx_max, left_top_pos
-        )
-        if _left_top_pos == [None, None]:
-            break
-        else:
-            left_top_pos = _left_top_pos
-
-    return left_top_pos
+    # col 를 돌면서 h 범위 내 최솟값을 찾는다.
+    # 이전 단계에서 w 범위 내 row 의 최솟값을 찾았음으로 w x h 내 최솟값을 찾는
+    # 것과 같다.
+    # 구해진 최솟값은 해당 선인장 구역이 비를 최초로 맞는 시각이다.
+    # 즉 해당 시각이 가장 큰 (가장 늦은) left top 좌표를 구하면 된다.
+    return _get_left_top_pos(m, n, h, w, rain_drop_time, row_min)
 
 
 if __name__ == "__main__":
