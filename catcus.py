@@ -190,3 +190,98 @@ if __name__ == "__main__":
     ret = solution(m, n, h, w, drops)
     print(f"ok : {ok}, ret : {ret}")
     assert ok == ret
+
+    print("===================================================")
+    # 경계값: m, n, h, w 모두 최소값(1)인 경우
+    # 유일한 후보 위치 [0, 0] 이 비를 맞아도 대안이 없어 그대로 유지되어야 함
+    m = 1
+    n = 1
+    h = 1
+    w = 1
+    drops = [[0, 0]]
+    print(f"m : {m}, n : {n}, h : {h}, w : {w}")
+    print(f"drops : {drops}")
+    ok = [0, 0]
+    ret = solution(m, n, h, w, drops)
+    print(f"ok : {ok}, ret : {ret}")
+    assert ok == ret
+
+    print("===================================================")
+    # 경계값: 극단적으로 얇고 긴 그리드 (n = 1, m*n 제약 하에서의 종횡비 극단)
+    # w = 1 로 고정되어 col 방향 슬라이딩 윈도우가 사실상 무의미해지고
+    # h 방향 슬라이딩 윈도우 로직만으로 정확한 window 시작 위치를 계산해야 함
+    m = 6
+    n = 1
+    h = 3
+    w = 1
+    drops = [[2, 0], [5, 0], [0, 0], [4, 0]]
+    print(f"m : {m}, n : {n}, h : {h}, w : {w}")
+    print(f"drops : {drops}")
+    ok = [3, 0]
+    ret = solution(m, n, h, w, drops)
+    print(f"ok : {ok}, ret : {ret}")
+    assert ok == ret
+
+    print("===================================================")
+    # 경계값: h = m (윈도우가 세로 전체를 덮음)
+    # 유효한 row 방향 윈도우가 단 하나(row_idx = 0)뿐인 상황에서도
+    # 그 윈도우의 시작 위치가 정확히 계산되는지 확인
+    m = 3
+    n = 5
+    h = 3
+    w = 2
+    drops = [[0, 0], [1, 4], [2, 2], [0, 3]]
+    print(f"m : {m}, n : {n}, h : {h}, w : {w}")
+    print(f"drops : {drops}")
+    ok = [0, 1]
+    ret = solution(m, n, h, w, drops)
+    print(f"ok : {ok}, ret : {ret}")
+    assert ok == ret
+
+    print("===================================================")
+    # 경계값: drops 길이 = m * n (그리드의 모든 칸에 비가 옴, h = w = 1)
+    # 모든 칸의 rain_drop_time 이 채워진 뒤에도 그 중 최댓값(가장 늦게
+    # 비를 맞는 위치)이 정확히 계산되는지 확인
+    m = 3
+    n = 3
+    h = 1
+    w = 1
+    drops = [[r, c] for r in range(m) for c in reversed(range(n))]
+    print(f"m : {m}, n : {n}, h : {h}, w : {w}")
+    print(f"drops : {drops}")
+    ok = [2, 0]
+    ret = solution(m, n, h, w, drops)
+    print(f"ok : {ok}, ret : {ret}")
+    assert ok == ret
+
+    print("===================================================")
+    # 경계값: 인접한 두 drop 이 만드는 안전 구간의 경계 확인
+    # (이전 range-merge 기반 구현에서 유래한 케이스로, 두 구현 간
+    # 결과 일관성을 검증하기 위해 유지)
+    m = 1
+    n = 6
+    h = 1
+    w = 2
+    drops = [[0, 1], [0, 3]]
+    print(f"m : {m}, n : {n}, h : {h}, w : {w}")
+    print(f"drops : {drops}")
+    ok = [0, 4]
+    ret = solution(m, n, h, w, drops)
+    print(f"ok : {ok}, ret : {ret}")
+    assert ok == ret
+
+    print("===================================================")
+    # 성능: 짝수 col 만 열 우선(column-major) 순서로 비가 내리는
+    # 조밀한 다중 drops 패턴에서도 O(m*n) 슬라이딩 윈도우 로직이
+    # 정상 동작하는지 확인
+    m = 20
+    n = 20
+    h = 1
+    w = 1
+    drops = [[r, c] for c in range(0, n, 2) for r in range(m)]
+    print(f"m : {m}, n : {n}, h : {h}, w : {w}")
+    print(f"len(drops) : {len(drops)} (col-major, even columns only)")
+    ok = [0, 1]
+    ret = solution(m, n, h, w, drops)
+    print(f"ok : {ok}, ret : {ret}")
+    assert ok == ret
