@@ -74,7 +74,7 @@ def _get_left_top_pos(m, n, h, w, rain_drop_time, row_min):
                 min_row_idx = dq[0]
                 min_col_idx = row_min[min_row_idx][col_idx]
                 _value = rain_drop_time[min_row_idx][min_col_idx]
-                _left_top_pos = (min_row_idx, col_idx)
+                _left_top_pos = (row_idx - h + 1, col_idx)
 
                 if (
                     _value > max_value or
